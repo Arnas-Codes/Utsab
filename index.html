@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy 18th — UTSAB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Bebas+Neue&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+  :root {
+    --black:#050505;--deep:#0a0a0f;--ink:#0f0e18;
+    --gold:#c9a84c;--gold-light:#e8c97a;
+    --cream:#f0e8d5;--text-dim:rgba(240,232,213,0.4);--text-mid:rgba(240,232,213,0.7);
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--black);color:var(--cream);overflow-x:hidden;cursor:none;font-family:'Cormorant Garamond',serif;}
+  #root{width:100%;min-height:100vh;}
+
+  .cursor{position:fixed;width:8px;height:8px;background:var(--gold);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:difference;transition:transform 0.1s;}
+  .cursor-ring{position:fixed;width:36px;height:36px;border:1px solid rgba(201,168,76,0.5);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:transform 0.18s ease,width 0.2s,height 0.2s;}
+
+  @keyframes floatText{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(-14px);}}
+  @keyframes glowPulse{0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(1);}50%{opacity:1;transform:translate(-50%,-50%) scale(1.15);}}
+  @keyframes scrollPulse{0%,100%{opacity:.3;}50%{opacity:1;}}
+  @keyframes bar1{from{height:4px}to{height:14px}}
+  @keyframes bar2{from{height:8px}to{height:6px}}
+  @keyframes bar3{from{height:12px}to{height:4px}}
+  @keyframes bar4{from{height:5px}to{height:12px}}
+  @keyframes floatGif{0%{transform:translateY(0) rotate(0deg) scale(1);opacity:0;}10%{opacity:1;}90%{opacity:1;}100%{transform:translateY(-120px) rotate(15deg) scale(1.1);opacity:0;}}
+  @keyframes confettiBurst{0%{transform:translate(0,0) rotate(0deg);opacity:1;}100%{transform:translate(var(--tx),var(--ty)) rotate(var(--tr));opacity:0;}}
+  @keyframes candleFlicker{0%,100%{opacity:1;transform:scaleY(1) scaleX(1);}25%{transform:scaleY(1.08) scaleX(0.9);}50%{transform:scaleY(0.95) scaleX(1.05);}75%{transform:scaleY(1.05) scaleX(0.92);}}
+  @keyframes smokeRise{0%{transform:translateY(0) scaleX(1);opacity:0.7;}100%{transform:translateY(-40px) scaleX(2);opacity:0;}}
+  @keyframes blowWave{0%{transform:scaleX(0);opacity:.8;}100%{transform:scaleX(1);opacity:0;}}
+  @keyframes sliceReveal{0%{clip-path:polygon(50% 50%,50% 0%,50% 0%,50% 50%)}100%{clip-path:polygon(50% 50%,50% 0%,100% 30%,50% 50%)}}
+  @keyframes gifFloat{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(0.5) rotate(-5deg);}
+    15%{opacity:1;transform:translate(-50%,-50%) scale(1.1) rotate(3deg);}
+    85%{opacity:1;transform:translate(-50%,-60%) scale(1) rotate(-2deg);}
+    100%{opacity:0;transform:translate(-50%,-80%) scale(0.8) rotate(5deg);}
+  }
+  @keyframes spin360{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  @keyframes pulse2{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+
+  .gallery-item-inner{transition:transform 0.8s cubic-bezier(0.25,0.46,0.45,0.94),filter 0.8s ease;}
+  .gallery-item:hover .gallery-img{transform:scale(1.0)!important;filter:grayscale(0%) contrast(1.1)!important;}
+  .gallery-item:hover .gallery-overlay{opacity:0.3!important;}
+  
+  #three-canvas{display:block;}
+  
+.gif-overlay{
+  position:absolute;
+  pointer-events:none;
+  z-index:20;
+}  
+  .slice-canvas{position:absolute;top:0;left:0;pointer-events:none;z-index:15;}
+  
+  @keyframes knifeSlash{
+    0%{transform:translate(0,0) rotate(-30deg);}
+    50%{transform:translate(200px,80px) rotate(-30deg);}
+    100%{transform:translate(400px,160px) rotate(-30deg);}
+  }
+
+  button{cursor:none;}
+  a{cursor:none;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<audio id="bgMusic" loop preload="auto">
+  <source src="bg.mp3" type="audio/mpeg">
+</audio>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ── GIF list ──────────────────────────────────────────────
+const GIF_FILES = [
+  'Picking Up GIF.gif',
+  'Dance Twerk GIF by Catino World.gif',
+  'Happy Happy Dancing GIF.gif',
+  'Cat Dog GIF.gif',
+  'Scuba Dancing GIF.gif',
+];
+
+// ── Gallery captions ──────────────────────────────────────
+const galleryCaptions = [
+  'Oh my god, literally a hyper-realistic potato',
+  'Hot, certified forklift driver energy',
+  'Fire, my left elbow is crying',
+  'Bro looks so cool like a 2D triangle',
+  'Damn bro, you are so sigma right now',
+  'Absolute peak microwave performance',
+  'Stop, you are offending the celery',
+  'Is that a holographic charizard or just you?',
+  'Looking very 4-dimensional today, king',
+  'Bro is radiating pure refrigerator vibes',
+  'Sheesh, that is a highly emotional rectangle',
+  'So skibidi, my toaster exploded',
+  'Honestly? A majestic ceiling fan moment',
+  'Wow, very texture, much polygon',
+  'Gigachad behavior from a sentient piece of drywall',
+  'Spicy like a lukewarm glass of water',
+  'Bro got that sub-atomic rizz',
+  'Unbelievable, a total victory for the geometry community',
+  'Then and now, but mostly a supreme level of cheese',
+];
+
+// ══════════════════════════════════════════════════════════
+// CURSOR
+// ══════════════════════════════════════════════════════════
+function Cursor() {
+  const cursorRef = useRef(null);
+  const ringRef = useRef(null);
+  const mouse = useRef({ x: 0, y: 0 });
+  const ring = useRef({ x: 0, y: 0 });
+  const rafRef = useRef(null);
+
+  useEffect(() => {
+    const move = e => { mouse.current.x = e.clientX; mouse.current.y = e.clientY; };
+    document.addEventListener('mousemove', move);
+    const tick = () => {
+      ring.current.x += (mouse.current.x - ring.current.x) * 0.12;
+      ring.current.y += (mouse.current.y - ring.current.y) * 0.12;
+      if (cursorRef.current) { cursorRef.current.style.left = mouse.current.x + 'px'; cursorRef.current.style.top = mouse.current.y + 'px'; }
+      if (ringRef.current) { ringRef.current.style.left = ring.current.x + 'px'; ringRef.current.style.top = ring.current.y + 'px'; }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => { document.removeEventListener('mousemove', move); cancelAnimationFrame(rafRef.current); };
+  }, []);
+
+  return <>
+    <div ref={cursorRef} className="cursor" />
+    <div ref={ringRef} className="cursor-ring" />
+  </>;
+}
+
+// ══════════════════════════════════════════════════════════
+// HERO SECTION
+// ══════════════════════════════════════════════════════════
+function HeroSection() {
+  const lineTopRef = useRef(null);
+  const lineBotRef = useRef(null);
+  const labelRef = useRef(null);
+  const word1Ref = useRef(null);
+  const word2Ref = useRef(null);
+  const word3Ref = useRef(null);
+  const subtitleRef = useRef(null);
+  const dateRef = useRef(null);
+  const scrollHintRef = useRef(null);
+  const heroRef = useRef(null);
+  const titleRef = useRef(null);
+  const glowRef = useRef(null);
+
+  useEffect(() => {
+    const tl = gsap.timeline({ delay: 0.3 });
+    tl.to(lineTopRef.current, { width: '80vw', opacity: 1, duration: 1.2, ease: 'power3.inOut' })
+      .to(lineBotRef.current, { width: '80vw', opacity: 1, duration: 1.2, ease: 'power3.inOut' }, '-=1.0')
+      .to(labelRef.current, { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out' }, '-=0.6')
+      .to(word1Ref.current, { y: '0%', duration: 1.1, ease: 'expo.out' }, '-=0.4')
+      .to(word2Ref.current, { y: '0%', duration: 1.1, ease: 'expo.out' }, '-=0.8')
+      .to(word3Ref.current, { y: '0%', duration: 1.1, ease: 'expo.out' }, '-=0.75')
+      .to(subtitleRef.current, { opacity: 1, y: 0, duration: 0.9, ease: 'power2.out' }, '-=0.5')
+      .to(dateRef.current, { opacity: 1, duration: 0.7 }, '-=0.4')
+      .to(scrollHintRef.current, { opacity: 1, duration: 0.8 }, '-=0.2');
+  }, []);
+
+  const handleMouseMove = useCallback(e => {
+    const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    const dx = (e.clientX - cx) / cx, dy = (e.clientY - cy) / cy;
+    gsap.to(titleRef.current, { x: dx * 8, y: dy * 5, duration: 1.5, ease: 'power2.out' });
+    gsap.to(glowRef.current, { x: dx * 30, y: dy * 20, duration: 2, ease: 'power2.out' });
+  }, []);
+
+  return (
+    <section
+      id="section-hero"
+      ref={heroRef}
+      onMouseMove={handleMouseMove}
+      style={{ height: '100vh', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden', background: 'var(--black)' }}
+    >
+      {/* Glow */}
+      <div ref={glowRef} style={{ position:'absolute', width:600, height:600, background:'radial-gradient(circle, rgba(201,168,76,0.05) 0%, transparent 70%)', left:'50%', top:'50%', transform:'translate(-50%,-50%)', zIndex:0, animation:'glowPulse 6s ease-in-out infinite', pointerEvents:'none' }} />
+      {/* Noise */}
+      <div style={{ position:'absolute', inset:0, backgroundImage:`url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E")`, opacity:0.6, pointerEvents:'none', zIndex:1 }} />
+      <div style={{ position:'absolute', inset:0, zIndex:2, background:'radial-gradient(ellipse 70% 70% at 50% 50%, transparent 30%, rgba(5,5,5,0.85) 100%)' }} />
+
+      {/* Lines */}
+      <div ref={lineTopRef} style={{ position:'absolute', left:'50%', transform:'translateX(-50%)', height:1, background:'linear-gradient(90deg, transparent, var(--gold), transparent)', top:'12vh', width:0, opacity:0, zIndex:3 }} />
+      <div ref={lineBotRef} style={{ position:'absolute', left:'50%', transform:'translateX(-50%)', height:1, background:'linear-gradient(90deg, transparent, var(--gold), transparent)', bottom:'12vh', width:0, opacity:0, zIndex:3 }} />
+
+      <div style={{ position:'relative', zIndex:4, textAlign:'center', display:'flex', flexDirection:'column', alignItems:'center', gap:'2rem' }}>
+        <p ref={labelRef} style={{ fontFamily:"'DM Mono',monospace", fontSize:'0.65rem', letterSpacing:'0.35em', color:'var(--gold)', textTransform:'uppercase', opacity:0, transform:'translateY(10px)' }}>
+          A Cinematic Celebration — XVIII
+        </p>
+        <div ref={titleRef} style={{ fontFamily:"'Bebas Neue',sans-serif", fontSize:'clamp(5rem,16vw,14rem)', lineHeight:0.88, letterSpacing:'-0.01em', color:'var(--cream)', textShadow:'0 0 60px rgba(201,168,76,0.15), 0 0 120px rgba(201,168,76,0.08)', overflow:'hidden' }}>
+          <span ref={word1Ref} style={{ display:'block', transform:'translateY(110%)' }}>Happy</span>
+          <span ref={word2Ref} style={{ display:'block', transform:'translateY(110%)' }}>Birthday</span>
+          <span ref={word3Ref} style={{ display:'block', transform:'translateY(110%)' }}>UTSAB</span>
+        </div>
+        <p ref={subtitleRef} style={{ fontStyle:'italic', fontSize:'clamp(1rem,2.5vw,1.6rem)', fontWeight:300, color:'var(--text-mid)', letterSpacing:'0.04em', opacity:0, transform:'translateY(20px)' }}>
+          Eighteen looks good on you
+        </p>
+        <p ref={dateRef} style={{ fontFamily:"'DM Mono',monospace", fontSize:'0.6rem', letterSpacing:'0.5em', color:'var(--text-dim)', opacity:0 }}>— 2026 —</p>
+      </div>
+
+      <div ref={scrollHintRef} style={{ position:'absolute', bottom:'3rem', left:'50%', transform:'translateX(-50%)', zIndex:4, display:'flex', flexDirection:'column', alignItems:'center', gap:'0.75rem', opacity:0 }}>
+        <span style={{ fontFamily:"'DM Mono',monospace", fontSize:'0.55rem', letterSpacing:'0.4em', color:'var(--text-dim)', textTransform:'uppercase' }}>Scroll</span>
+        <div style={{ width:1, height:40, background:'linear-gradient(to bottom, var(--gold), transparent)', animation:'scrollPulse 2s ease-in-out infinite' }} />
+      </div>
+    </section>
+  );
+}
+
+// ══════════════════════════════════════════════════════════
+// GALLERY SECTION
+// ══════════════════════════════════════════════════════════
+function GallerySection() {
+  useEffect(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    document.querySelectorAll('.gallery-item-inner').forEach((item, i) => {
+      gsap.fromTo(item, { opacity: 0, y: 40 }, {
+        opacity: 1, y: 0, duration: 0.9, ease: 'power3.out', delay: (i % 3) * 0.1,
+        scrollTrigger: { trigger: item, start: 'top 85%', toggleActions: 'play none none none' }
+      });
+    });
+  }, []);
+
+  return (
+    <section id="section-gallery" style={{ minHeight:'100vh', background:'var(--deep)', padding:'8rem 4vw', position:'relative' }}>
+      <div style={{ maxWidth:900, margin:'0 auto 6rem', display:'flex', flexDirection:'column', gap:'1.2rem' }}>
+        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:'0.6rem', letterSpacing:'0.45em', color:'var(--gold)', textTransform:'uppercase', display:'flex', alignItems:'center', gap:'1rem' }}>
+          <span style={{ display:'block', width:40, height:1, background:'var(--gold)' }} />
+          02 — Memories
+        </div>
+        <h2 style={{ fontSize:'clamp(2.5rem,6vw,5rem)', fontWeight:300, fontStyle:'italic', lineHeight:1.1, color:'var(--cream)' }}>Frames worth keeping</h2>
+        <p style={{ fontSize:'1rem', fontWeight:300, color:'var(--text-dim)', lineHeight:1.8, maxWidth:480 }}>Every moment captured. Every memory preserved. The kind you return to when the year gets heavy.</p>
+      </div>
+
+      <div style={{ display:'grid', gridTemplateColumns: window.innerWidth < 600
+  ? 'repeat(2, 1fr)'
+  : 'repeat(auto-fill, minmax(260px,1fr))', gap:'1.25rem', maxWidth:1400, margin:'0 auto' }}>
+        {galleryCaptions.map((caption, i) => {
+          const num = String(i + 1).padStart(2, '0');
+          const isFeatured = i === 0;
+          return (
+            <div key={i} className="gallery-item" style={{ position:'relative', overflow:'hidden', background:'var(--ink)', ...(isFeatured ? { gridColumn:'span 2', gridRow:'span 2' } : {}) }}>
+              <div className="gallery-item-inner" style={{ opacity:0, transform:'translateY(40px)' }}>
+                <div style={{ width:'100%', aspectRatio: isFeatured ? '3/4' : '4/5', overflow:'hidden', position:'relative' }}>
+                  <img
+                    src={`img${num}.png`}
+                    alt={`Memory ${i+1}`}
+                    loading="lazy"
+                    className="gallery-img"
+                    style={{ width:'100%', height:'100%', objectFit:'cover', filter:'grayscale(30%) contrast(1.05)', transform:'scale(1.06)', transition:'transform 0.8s cubic-bezier(0.25,0.46,0.45,0.94), filter 0.8s ease', display:'block' }}
+                    onError={e => { e.target.style.background = '#1a1a2e'; e.target.style.display = 'flex'; }}
+                  />
+                  <div className="gallery-overlay" style={{ position:'absolute', inset:0, background:'linear-gradient(to top, rgba(5,5,5,0.7) 0%, transparent 50%)', opacity:0.6, transition:'opacity 0.5s ease' }} />
+                </div>
+                <div style={{ padding:'1rem 1.2rem', background:'rgba(10,10,15,0.9)', borderTop:'1px solid rgba(201,168,76,0.12)' }}>
+                  <div style={{ fontStyle:'italic', fontSize:'0.85rem', color:'var(--cream)', fontWeight:300, marginBottom:'0.2rem' }}>{caption}</div>
+                  <div style={{ fontFamily:"'DM Mono',monospace", fontSize:'0.55rem', color:'var(--text-dim)', letterSpacing:'0.25em', textTransform:'uppercase' }}>Memory {num}</div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// ══════════════════════════════════════════════════════════
+// THREE.JS CAKE
+// ══════════════════════════════════════════════════════════
+function ThreeCake({ onCakeReady, cakeState, setCakeState }) {
+  const mountRef = useRef(null);
+  const sceneRef = useRef({});
+
+  useEffect(() => {
+    const el = mountRef.current;
+    if (!el) return;
+
+    const W = el.clientWidth, H = el.clientHeight;
+
+    // Renderer
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    el.appendChild(renderer.domElement);
+    renderer.domElement.id = 'three-canvas';
+
+    // Scene
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x050505, 0.035);
+
+    const camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 100);
+    camera.position.set(0, 3.5, 10);
+    camera.lookAt(0, 1.8, 0);
+
+    // Lights
+    scene.add(new THREE.AmbientLight(0x3a3050, 1.2));
+    const key = new THREE.DirectionalLight(0xffeedd, 1.6);
+    key.position.set(4, 8, 6); key.castShadow = true;
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0x8899bb, 0.4);
+    fill.position.set(-5, 3, -2); scene.add(fill);
+    const cakeGlow = new THREE.PointLight(0xc9a84c, 0.7, 14);
+    cakeGlow.position.set(0, 3, 4); scene.add(cakeGlow);
+
+    // Ground
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(30, 30),
+      new THREE.MeshStandardMaterial({ color: 0x050505 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.05;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // ── Build Cake ─────────────────────────────────────────
+    const cakeGroup = new THREE.Group();
+    scene.add(cakeGroup);
+
+    const mats = {
+      frost: new THREE.MeshStandardMaterial({ color: 0xfff8f0, roughness: 0.3, metalness: 0.0 }),
+      choc: new THREE.MeshStandardMaterial({ color: 0x3a1a0e, roughness: 0.7 }),
+      berry: new THREE.MeshStandardMaterial({ color: 0x6b1a2e, roughness: 0.7 }),
+      vanilla: new THREE.MeshStandardMaterial({ color: 0xfff3e0, roughness: 0.5 }),
+      gold: new THREE.MeshStandardMaterial({ color: 0xc9a84c, roughness: 0.2, metalness: 0.8 }),
+      plate: new THREE.MeshStandardMaterial({ color: 0xe8e0d0, roughness: 0.3 }),
+    };
+
+    // Tier helper
+    function addTier(r, h, y, mat, addFrost = true) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.01, h, 64), mat);
+      m.position.y = y; m.castShadow = true; m.receiveShadow = true;
+      cakeGroup.add(m);
+      if (addFrost) {
+        const f = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.03, r + 0.03, 0.08, 64), mats.frost);
+        f.position.y = y + h / 2 + 0.04; cakeGroup.add(f);
+        // Drips
+        for (let d = 0; d < 8; d++) {
+          const a = (d / 8) * Math.PI * 2 + Math.random() * 0.3;
+          const drip = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.025, 0.012, 0.12 + Math.random() * 0.08, 8),
+            mats.frost
+          );
+          drip.position.set(Math.cos(a) * (r + 0.01), y + h / 2 + 0.01, Math.sin(a) * (r + 0.01));
+          cakeGroup.add(drip);
+        }
+      }
+    }
+
+    // Base plate
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.35, 0.1, 64), mats.plate);
+    plate.position.y = -0.05; cakeGroup.add(plate);
+
+    // Tiers
+    addTier(2.0, 0.9, 0.45, mats.choc);   // bottom
+    addTier(1.45, 0.78, 1.37, mats.berry); // middle
+
+    // TOP TIER — stored for cut animation
+    const TOP_R = 1.0, TOP_H = 0.68, TOP_Y = 2.22;
+    const topTierFull = new THREE.Mesh(
+      new THREE.CylinderGeometry(TOP_R, TOP_R * 1.01, TOP_H, 64),
+      mats.vanilla
+    );
+    topTierFull.position.y = TOP_Y;
+    topTierFull.castShadow = true;
+    cakeGroup.add(topTierFull);
+
+    const topFrost = new THREE.Mesh(new THREE.CylinderGeometry(TOP_R + 0.03, TOP_R + 0.03, 0.08, 64), mats.frost);
+    topFrost.position.y = TOP_Y + TOP_H / 2 + 0.04; cakeGroup.add(topFrost);
+
+    // Slice geometry helper — creates a pizza-slice shaped prism
+    function makeSliceGeometry(r, h, startAngle, endAngle, segs = 32) {
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0);
+      for (let i = 0; i <= segs; i++) {
+        const a = startAngle + (endAngle - startAngle) * (i / segs);
+        shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      shape.lineTo(0, 0);
+      const extSettings = { depth: h, bevelEnabled: false };
+      const geo = new THREE.ExtrudeGeometry(shape, extSettings);
+      // Rotate so it extrudes along Y
+      geo.applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
+      geo.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0, 0));
+      return geo;
+    }
+
+    // The removable slice: ~70 degree wedge
+    const SLICE_START = -Math.PI * 0.22;
+    const SLICE_END = Math.PI * 0.17;
+    const sliceGeo = makeSliceGeometry(TOP_R, TOP_H, SLICE_START, SLICE_END);
+    const sliceMesh = new THREE.Mesh(sliceGeo, mats.vanilla.clone());
+    sliceMesh.position.set(0, TOP_Y - TOP_H / 2, 0);
+    sliceMesh.visible = false;
+    cakeGroup.add(sliceMesh);
+
+    // The remaining top tier after cut (full - slice = Boolean not available, so we mask with a slightly darker mesh showing the cut)
+    const innerMat = new THREE.MeshStandardMaterial({ color: 0xf5e6c8, roughness: 0.6 });
+
+    // Candles
+    const candleLights = [];
+    const candleGroup = new THREE.Group();
+    const CANDLE_Y_BASE = TOP_Y + TOP_H / 2 + 0.06;
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      const cr = 0.68;
+      const cx = Math.cos(a) * cr, cz = Math.sin(a) * cr;
+      const colors = [0xfff0d0, 0xffd4dc, 0xd4e8ff, 0xd4ffd8, 0xffd9b3];
+      const candle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.042, 0.048, 0.52, 10),
+        new THREE.MeshStandardMaterial({ color: colors[i % 5], roughness: 0.7 })
+      );
+      candle.position.set(cx, CANDLE_Y_BASE + 0.26, cz);
+      candleGroup.add(candle);
+
+      const flameGroup = new THREE.Group();
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.05, 0.13, 8),
+        new THREE.MeshStandardMaterial({ color: 0xffcc44, emissive: 0xff6600, emissiveIntensity: 2.5, transparent: true, opacity: 0.92 })
+      );
+      flame.position.set(cx, CANDLE_Y_BASE + 0.59, cz);
+      candleGroup.add(flame);
+
+      const pl = new THREE.PointLight(0xffaa33, 0.4, 2.2);
+      pl.position.set(cx, CANDLE_Y_BASE + 0.6, cz);
+      candleGroup.add(pl);
+      candleLights.push({ light: pl, flame, baseY: CANDLE_Y_BASE + 0.59, base: cx, baseZ: cz });
+    }
+    cakeGroup.add(candleGroup);
+
+    // Gold ribbon on tiers
+    [{ r: 2.0, y: 0.45 }, { r: 1.45, y: 1.37 }, { r: TOP_R, y: TOP_Y }].forEach(({ r, y }) => {
+      const ribbon = new THREE.Mesh(
+        new THREE.TorusGeometry(r + 0.015, 0.018, 8, 64),
+        mats.gold
+      );
+      ribbon.rotation.x = Math.PI / 2;
+      ribbon.position.y = y; cakeGroup.add(ribbon);
+    });
+
+    cakeGroup.scale.set(0, 0, 0);
+
+    // Knife// Knife (FIXED: aligned to cake center + proper pivot)
+const knifeGroup = new THREE.Group();
+
+const blade = new THREE.Mesh(
+  new THREE.BoxGeometry(0.08, 1.4, 0.25),
+  new THREE.MeshStandardMaterial({
+    color: 0xe8f4f8,
+    metalness: 0.95,
+    roughness: 0.05
+  })
+);
+
+blade.castShadow = true;
+
+const handle = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.06, 0.08, 0.45, 16),
+  new THREE.MeshStandardMaterial({
+    color: 0x3d2817,
+    roughness: 0.8
+  })
+);
+
+handle.rotation.z = Math.PI / 2;
+handle.position.set(-0.55, 0, 0);
+
+knifeGroup.add(blade);
+knifeGroup.add(handle);
+
+// IMPORTANT: start near cake, not random space
+knifeGroup.position.set(2.2, TOP_Y + 1.0, 1.8);
+
+// make knife face cake center
+knifeGroup.lookAt(0, TOP_Y, 0);
+
+// slight tilt for realism
+knifeGroup.rotation.z = -0.35;
+
+knifeGroup.visible = false;
+scene.add(knifeGroup);
+
+    // Mouse drag orbit
+    let isDragging = false, lastX = 0, lastY = 0;
+    let rotY = 0, rotX = 0;
+    const onDown = e => { isDragging = true; lastX = e.clientX || e.touches?.[0]?.clientX; lastY = e.clientY || e.touches?.[0]?.clientY; };
+    const onUp = () => { isDragging = false; };
+    const onMove = e => {
+      if (!isDragging) return;
+      const x = e.clientX || e.touches?.[0]?.clientX;
+      const y = e.clientY || e.touches?.[0]?.clientY;
+      rotY += (x - lastX) * 0.008;
+      rotX += (y - lastY) * 0.003;
+      rotX = Math.max(-0.3, Math.min(0.4, rotX));
+      lastX = x; lastY = y;
+    };
+    renderer.domElement.addEventListener('mousedown', onDown);
+    renderer.domElement.addEventListener('touchstart', onDown, { passive: true });
+    window.addEventListener('mouseup', onUp);
+    window.addEventListener('touchend', onUp);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('touchmove', onMove, { passive: true });
+
+    // Store refs
+    sceneRef.current = {
+      renderer, scene, camera, cakeGroup, candleGroup, candleLights,
+      cakeGlow, knifeGroup, blade, topTierFull, topFrost, sliceMesh,
+      TOP_Y, TOP_H, TOP_R, SLICE_START, SLICE_END, mats, innerMat, makeSliceGeometry,
+      rotY, rotX, isDragging, isBlown: false, isCut: false,
+    };
+
+    // Resize
+    const onResize = () => {
+      const w = el.clientWidth, h = el.clientHeight;
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    };
+    window.addEventListener('resize', onResize);
+
+    // Animate
+    let t = 0;
+    let animId;
+    const animate = () => {
+      animId = requestAnimationFrame(animate);
+      t += 0.016;
+      const s = sceneRef.current;
+
+      // Candle flicker
+      if (!s.isBlown) {
+        s.candleLights.forEach((c, i) => {
+          const f = Math.sin(t * 10 + i * 1.3) * 0.12;
+          c.light.intensity = 0.38 + f;
+          c.flame.position.y = c.baseY + Math.sin(t * 13 + i) * 0.01;
+          c.flame.scale.x = 0.92 + Math.sin(t * 9 + i) * 0.08;
+        });
+      }
+
+      // Gentle float
+      if (s.cakeGroup && !s.isCut) {
+        s.cakeGroup.position.y = Math.sin(t * 0.7) * 0.05;
+      }
+      // Rotation from drag
+      if (s.cakeGroup) {
+        s.cakeGroup.rotation.y += (s.rotY - s.cakeGroup.rotation.y) * 0.08;
+        s.cakeGroup.rotation.x += (s.rotX - s.cakeGroup.rotation.x) * 0.08;
+      }
+      s.cakeGlow.intensity = 0.5 + Math.sin(t * 1.2) * 0.15;
+
+      renderer.render(scene, camera);
+    };
+    animate();
+
+    onCakeReady({ sceneRef, cakeGroup });
+
+    // Intro scale
+    gsap.to(cakeGroup.scale, { x: 1, y: 1, z: 1, duration: 1.6, ease: 'back.out(1.4)', delay: 0.4 });
+
+    return () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('touchend', onUp);
+      window.removeEventListener('touchmove', onMove);
+      renderer.dispose();
+      if (el.contains(renderer.domElement)) el.removeChild(renderer.domElement);
+    };
+  }, []);
+
+  // Update scene ref when cakeState changes
+  useEffect(() => {
+    if (!sceneRef.current.candleLights) return;
+    sceneRef.current.rotY = sceneRef.current.rotY || 0;
+  }, [cakeState]);
+
+  return <div ref={mountRef} style={{ position:'absolute', inset:0, zIndex:1 }} />;
+}
+
+// ══════════════════════════════════════════════════════════
+// CAKE SECTION
+// ══════════════════════════════════════════════════════════
+function CakeSection() {
+  const [phase, setPhase] = useState('idle'); // idle | ready | blowing | blown | cutting | cut
+  const [gifs, setGifs] = useState([]);
+  const [confetti, setConfetti] = useState([]);
+  const sceneDataRef = useRef(null);
+  const pCanvasRef = useRef(null);
+  const particlesRef = useRef([]);
+  const particleActiveRef = useRef(false);
+  const gifIdRef = useRef(0);
+
+  // Particle system
+  useEffect(() => {
+    const canvas = pCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+    resize();
+    window.addEventListener('resize', resize);
+
+    class P {
+      constructor(burst = false) {
+        this.x = canvas.width * (0.3 + Math.random() * 0.4);
+        this.y = burst ? canvas.height * 0.45 : canvas.height + 10;
+        this.vx = (Math.random() - 0.5) * (burst ? 3 : 0.5);
+        this.vy = burst ? -(Math.random() * 4 + 2) : -(Math.random() * 0.8 + 0.3);
+        this.alpha = Math.random() * 0.5 + 0.2;
+        this.size = Math.random() * 2.5 + 0.5;
+        this.life = 1;
+        this.decay = burst ? 0.012 + Math.random() * 0.01 : 0.002 + Math.random() * 0.002;
+        this.gold = Math.random() > 0.5;
+        this.burst = burst;
+      }
+      update() { this.x += this.vx; this.y += this.vy; this.vy += this.burst ? 0.05 : 0; this.life -= this.decay; }
+      draw() {
+        ctx.save(); ctx.globalAlpha = this.alpha * this.life;
+        ctx.fillStyle = this.gold ? '#c9a84c' : this.burst ? ['#ff6b9d','#ffd93d','#6bcbff','#a8ff78'][Math.floor(Math.random()*4)] : '#f0e8d5';
+        ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    for (let i = 0; i < 80; i++) { const p = new P(); p.y = Math.random() * canvas.height; particlesRef.current.push(p); }
+
+    const tick = () => {
+      if (!particleActiveRef.current) { requestAnimationFrame(tick); return; }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particlesRef.current = particlesRef.current.filter(p => p.life > 0);
+      if (particlesRef.current.filter(p => !p.burst).length < 80) {
+        particlesRef.current.push(new P(false));
+      }
+      particlesRef.current.forEach(p => { p.update(); p.draw(); });
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
+
+  const handleCakeReady = useCallback(({ sceneRef }) => {
+    sceneDataRef.current = sceneRef;
+    setTimeout(() => setPhase('ready'), 1800);
+  }, []);
+
+  const handleBlow = useCallback(() => {
+    if (phase !== 'ready') return;
+    setPhase('blowing');
+    particleActiveRef.current = true;
+
+    // Blow out candles via Three.js
+    const s = sceneDataRef.current?.current;
+    if (s) {
+      s.isBlown = true;
+      // Kill flames + lights
+      s.candleLights.forEach(c => {
+        gsap.to(c.flame.scale, { x: 0, y: 0, z: 0, duration: 0.4, ease: 'power2.in' });
+        gsap.to(c.light, { intensity: 0, duration: 0.5 });
+      });
+      // Smoke (add smoke spheres)
+      s.candleLights.forEach((c, i) => {
+        setTimeout(() => {
+          const smoke = new THREE.Mesh(
+            new THREE.SphereGeometry(0.04, 6, 6),
+            new THREE.MeshStandardMaterial({ color: 0xaaaaaa, transparent: true, opacity: 0.5 })
+          );
+          smoke.position.copy(c.flame.position);
+          s.scene.add(smoke);
+          gsap.to(smoke.position, { y: smoke.position.y + 0.5, duration: 1.2 });
+          gsap.to(smoke.material, { opacity: 0, duration: 1.2, onComplete: () => s.scene.remove(smoke) });
+        }, i * 30);
+      });
+    }
+
+    // Spawn confetti burst particles
+    const canvas = pCanvasRef.current;
+    if (canvas) {
+      for (let i = 0; i < 60; i++) {
+        class BurstP {
+          constructor() {
+            this.x = canvas.width / 2 + (Math.random() - 0.5) * 100;
+            this.y = canvas.height * 0.4;
+            this.vx = (Math.random() - 0.5) * 5;
+            this.vy = -(Math.random() * 5 + 2);
+            this.alpha = 1; this.size = Math.random() * 4 + 1;
+            this.life = 1; this.decay = 0.018; this.burst = true;
+            this.gold = Math.random() > 0.4;
+          }
+          update() { this.x += this.vx; this.y += this.vy; this.vy += 0.08; this.life -= this.decay; }
+          draw() {}
+        }
+        particlesRef.current.push(new BurstP());
+      }
+    }
+
+    // Show GIFs
+   // Show GIFs and keep them forever until refresh
+const positions = [
+  { x: '20%', y: '30%' }, { x: '75%', y: '25%' }, { x: '50%', y: '15%' },
+  { x: '15%', y: '60%' }, { x: '80%', y: '55%' }
+];
+
+const newGifs = GIF_FILES.map((src, i) => ({
+  id: gifIdRef.current++,
+  src,
+  x: positions[i % positions.length].x,
+  y: positions[i % positions.length].y,
+  rotation: (Math.random() - 0.5) * 20,
+}));
+
+setGifs(newGifs);
+
+setTimeout(() => {
+  setPhase('blown');
+}, 3000);
+  }, [phase]);
+
+  const handleCut = useCallback(() => {
+    if (phase !== 'blown') return;
+    setPhase('cutting');
+
+    const s = sceneDataRef.current?.current;
+    if (!s) { setTimeout(() => setPhase('cut'), 2000); return; }
+
+    // Show knife, animate slash
+   s.knifeGroup.visible = true;
+
+// reset + re-aim every time
+s.knifeGroup.position.set(2.2, s.TOP_Y + 1.0, 1.8);
+s.knifeGroup.lookAt(0, s.TOP_Y, 0);
+s.knifeGroup.rotation.z = -0.35;
+
+    // Move knife to cake center, plunge, sweep
+    const tl = gsap.timeline({ onComplete: () => {
+      // Show slice separating
+      if (s.sliceMesh) {
+        s.sliceMesh.visible = true;
+        // Animate slice outward
+        gsap.to(s.sliceMesh.position, {
+          x: Math.cos((s.SLICE_START + s.SLICE_END) / 2) * 1.5,
+          z: Math.sin((s.SLICE_START + s.SLICE_END) / 2) * 1.5,
+          duration: 0.9,
+          ease: 'back.out(1.4)'
+        });
+        gsap.to(s.sliceMesh.position, { y: s.sliceMesh.position.y + 0.3, duration: 0.9, ease: 'power2.out' });
+      }
+      // Make top tier appear slightly cut
+      if (s.topTierFull) {
+        gsap.to(s.topTierFull.material, { opacity: 0.85, duration: 0.3 });
+      }
+      gsap.to(s.knifeGroup.position, { x: 4, y: s.TOP_Y + 1, duration: 0.6, ease: 'power2.in' });
+      s.isCut = true;
+      setTimeout(() => setPhase('cut'), 600);
+    }});
+
+tl.to(s.knifeGroup.position, {
+  x: 0.2,
+  y: s.TOP_Y + 0.2,
+  z: 0.2,
+  duration: 0.6,
+  ease: 'power2.inOut'
+})
+      .to(s.knifeGroup.position, { y: s.TOP_Y - 0.1, duration: 0.3, ease: 'power3.in' })
+      .to(s.knifeGroup.position, { x: -1.2, z: 1.5, duration: 0.6, ease: 'power1.inOut' })
+      .to(s.knifeGroup.position, { y: s.TOP_Y + 0.4, duration: 0.25, ease: 'power2.out' });
+
+    // Burst more particles
+    for (let i = 0; i < 30; i++) {
+      const canvas = pCanvasRef.current;
+      if (canvas) {
+        const p = {
+          x: canvas.width / 2, y: canvas.height * 0.42,
+          vx: (Math.random() - 0.5) * 4, vy: -(Math.random() * 3 + 1),
+          alpha: 1, size: Math.random() * 3 + 1, life: 1, decay: 0.02,
+          gold: true, burst: true,
+          update() { this.x += this.vx; this.y += this.vy; this.vy += 0.06; this.life -= this.decay; },
+          draw() {}
+        };
+        particlesRef.current.push(p);
+      }
+    }
+  }, [phase]);
+
+  // Intersection observer to activate section
+  const sectionRef = useRef(null);
+  useEffect(() => {
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { particleActiveRef.current = true; }
+        else { particleActiveRef.current = false; }
+      });
+    }, { threshold: 0.3 });
+    if (sectionRef.current) obs.observe(sectionRef.current);
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <section ref={sectionRef} id="section-cake" style={{ height:'100vh', width:'100%', position:'relative', overflow:'hidden', background:'var(--black)' }}>
+      {/* Particle canvas */}
+      <canvas ref={pCanvasRef} style={{ position:'absolute', inset:0, zIndex:2, pointerEvents:'none' }} />
+
+      {/* Three.js */}
+      <ThreeCake onCakeReady={handleCakeReady} cakeState={phase} setCakeState={setPhase} />
+
+      {/* 18 numeral */}
+      <div style={{ position:'absolute', top:'6vh', left:'50%', transform:'translateX(-50%)', fontFamily:"'Bebas Neue',sans-serif", fontSize:'clamp(5rem,14vw,12rem)', color:'transparent', WebkitTextStroke:'1px rgba(201,168,76,0.45)', textShadow:'0 0 80px rgba(201,168,76,0.25)', animation:'floatText 5s ease-in-out infinite', zIndex:3, pointerEvents:'none', opacity: phase === 'idle' ? 0 : 1, transition:'opacity 1s' }}>18</div>
+
+      {/* GIF overlays */}
+      {gifs.map(gif => (
+        <div
+  key={gif.id}
+  className="gif-overlay"
+  style={{
+    left: gif.x,
+    top: gif.y,
+    transform:`translate(-50%, -50%) rotate(${gif.rotation}deg)`
+  }}
+>
+          <img src={gif.src} alt="" style={{ width: 120, height: 120, objectFit:'contain', borderRadius:12 }} />
+        </div>
+      ))}
+
+      {/* Controls */}
+      <div style={{ position:'absolute', bottom:'5rem', left:'50%', transform:'translateX(-50%)', zIndex:10, display:'flex', flexDirection:'column', alignItems:'center', gap:'1.2rem' }}>
+        {phase === 'ready' && (
+          <>
+            <p style={{ fontFamily:"'DM Mono',monospace", fontSize:'0.6rem', letterSpacing:'0.35em', color:'var(--text-dim)', textTransform:'uppercase', textAlign:'center' }}>
+              Drag to rotate · Click to celebrate
+            </p>
+            <button
+              onClick={handleBlow}
+              style={{ background:'rgba(10,10,15,0.9)', border:'1px solid rgba(201,168,76,0.5)', color:'var(--gold)', padding:'0.9rem 2.2rem', fontFamily:"'DM Mono',monospace", fontSize:'0.7rem', letterSpacing:'0.3em', textTransform:'uppercase', backdropFilter:'blur(12px)', transition:'all 0.3s', cursor:'none' }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(201,168,76,0.12)'; e.currentTarget.style.boxShadow = '0 0 28px rgba(201,168,76,0.3)'; }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(10,10,15,0.9)'; e.currentTarget.style.boxShadow = 'none'; }}
+            >
+              🕯 Blow the Candles
+            </button>
+          </>
+        )}
+
+        {phase === 'blowing' && (
+          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:'0.7rem', letterSpacing:'0.3em', color:'var(--gold-light)', textAlign:'center', animation:'pulse2 0.8s ease infinite' }}>
+            💨 Blowing...
+          </div>
+        )}
+
+        {phase === 'blown' && (
+          <>
+            <p style={{ fontFamily:"'DM Mono',monospace", fontSize:'0.6rem', letterSpacing:'0.35em', color:'var(--text-dim)', textTransform:'uppercase', textAlign:'center' }}>
+              Candles out! Time for cake 🎂
+            </p>
+            <button
+              onClick={handleCut}
+              style={{ background:'rgba(10,10,15,0.9)', border:'1px solid rgba(201,168,76,0.5)', color:'var(--gold)', padding:'0.9rem 2.2rem', fontFamily:"'DM Mono',monospace", fontSize:'0.7rem', letterSpacing:'0.3em', textTransform:'uppercase', backdropFilter:'blur(12px)', transition:'all 0.3s', cursor:'none' }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(201,168,76,0.12)'; e.currentTarget.style.boxShadow = '0 0 28px rgba(201,168,76,0.3)'; }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(10,10,15,0.9)'; e.currentTarget.style.boxShadow = 'none'; }}
+            >
+              🔪 Cut the Cake
+            </button>
+          </>
+        )}
+
+        {phase === 'cutting' && (
+          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:'0.7rem', letterSpacing:'0.3em', color:'var(--gold-light)', textAlign:'center', animation:'pulse2 0.8s ease infinite' }}>
+            ✨ Cutting...
+          </div>
+        )}
+
+        {phase === 'cut' && (
+          <div style={{ textAlign:'center', display:'flex', flexDirection:'column', alignItems:'center', gap:'0.8rem' }}>
+            <div style={{ fontSize:'2rem', animation:'spin360 1s ease forwards' }}>🎉</div>
+            <p style={{ fontFamily:"'Cormorant Garamond',serif", fontStyle:'italic', fontSize:'1.3rem', color:'var(--cream)', fontWeight:300 }}>Happy 18th, UTSAB!</p>
+            <p style={{ fontFamily:"'DM Mono',monospace", fontSize:'0.55rem', letterSpacing:'0.4em', color:'var(--text-dim)', textTransform:'uppercase' }}>The beginning of everything</p>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom label */}
+      <div style={{ position:'absolute', bottom:'2rem', left:'50%', transform:'translateX(-50%)', zIndex:4, textAlign:'center', pointerEvents:'none' }}>
+        <p style={{ fontFamily:"'DM Mono',monospace", fontSize:'0.5rem', letterSpacing:'0.4em', color:'var(--text-dim)', textTransform:'uppercase' }}>18 — drag to rotate the cake</p>
+      </div>
+    </section>
+  );
+}
+
+// ══════════════════════════════════════════════════════════
+// MUSIC BUTTON
+// ══════════════════════════════════════════════════════════
+function MusicButton() {
+  const [playing, setPlaying] = useState(false);
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    audioRef.current = document.getElementById('bgMusic');
+    const tryPlay = () => {
+      if (audioRef.current) { audioRef.current.volume = 0.6; audioRef.current.play().then(() => setPlaying(true)).catch(() => {}); }
+    };
+    tryPlay();
+    document.addEventListener('pointerdown', tryPlay, { once: true });
+  }, []);
+
+  const toggle = () => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (playing) { a.pause(); setPlaying(false); }
+    else { a.play().then(() => setPlaying(true)).catch(() => {}); }
+  };
+
+  return (
+    <button
+      onClick={toggle}
+      style={{ position:'fixed', bottom:'2rem', right:'2rem', zIndex:100, background:'rgba(10,10,15,0.9)', border:'1px solid rgba(201,168,76,0.3)', color:'var(--gold)', padding:'0.75rem 1.2rem', fontFamily:"'DM Mono',monospace", fontSize:'0.65rem', letterSpacing:'0.2em', textTransform:'uppercase', backdropFilter:'blur(10px)', display:'flex', alignItems:'center', gap:'0.6rem', transition:'all 0.3s', cursor:'none' }}
+      onMouseEnter={e => { e.currentTarget.style.background = 'rgba(201,168,76,0.1)'; e.currentTarget.style.boxShadow = '0 0 20px rgba(201,168,76,0.2)'; }}
+      onMouseLeave={e => { e.currentTarget.style.background = 'rgba(10,10,15,0.9)'; e.currentTarget.style.boxShadow = 'none'; }}
+    >
+      <div style={{ display:'flex', alignItems:'flex-end', gap:2, height:14 }}>
+        {[8, 12, 6, 10].map((h, i) => (
+          <div key={i} style={{ width:3, height: playing ? undefined : h, background:'var(--gold)', borderRadius:1, animation: playing ? `bar${i+1} ${[0.5,0.4,0.6,0.3][i]}s ease infinite alternate` : 'none' }} />
+        ))}
+      </div>
+      <span>{playing ? 'Now Playing' : 'Play Music'}</span>
+    </button>
+  );
+}
+
+// ══════════════════════════════════════════════════════════
+// NAV DOTS
+// ══════════════════════════════════════════════════════════
+function NavDots() {
+  const [active, setActive] = useState(0);
+  const sections = ['section-hero', 'section-gallery', 'section-cake'];
+
+  useEffect(() => {
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) setActive(sections.indexOf(e.target.id));
+      });
+    }, { threshold: 0.5 });
+    sections.forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el); });
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <nav style={{ position:'fixed', right:'2rem', top:'50%', transform:'translateY(-50%)', zIndex:100, display:'flex', flexDirection:'column', gap:'0.75rem' }}>
+      {sections.map((id, i) => (
+        <div
+          key={i}
+          onClick={() => { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); }}
+          style={{ width:6, height: active === i ? 20 : 6, borderRadius: active === i ? 3 : '50%', background: active === i ? 'var(--gold)' : 'rgba(201,168,76,0.3)', cursor:'none', transition:'all 0.3s ease', boxShadow: active === i ? '0 0 8px var(--gold)' : 'none' }}
+        />
+      ))}
+    </nav>
+  );
+}
+
+// ══════════════════════════════════════════════════════════
+// APP
+// ══════════════════════════════════════════════════════════
+function App() {
+  return (
+    <div style={{ background: 'var(--black)' }}>
+      <Cursor />
+      <NavDots />
+      <MusicButton />
+      <HeroSection />
+      <GallerySection />
+      <CakeSection />
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
